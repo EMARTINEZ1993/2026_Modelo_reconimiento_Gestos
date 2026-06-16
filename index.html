@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reconocimiento de Gestos con IA — Guía de Desarrollo</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --bg-soft: #edf0f5;
+      --panel: #ffffff;
+      --panel-border: #dce1e9;
+      --ink: #1e2430;
+      --ink-dim: #5e6a7e;
+      --accent: #0ea5e9;
+      --accent-soft: #0ea5e933;
+      --accent2: #f59e0b;
+      --right-color: #0ea5e9;
+      --left-color: #f59e0b;
+      --code-bg: #f0f2f6;
+      --mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --display: 'Sora', var(--sans);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    /* ───────── Layout ───────── */
+    .shell {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    nav.sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-soft);
+      border-right: 1px solid var(--panel-border);
+      padding: 28px 20px 60px;
+    }
+
+    nav.sidebar .brand {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--ink);
+      margin-bottom: 4px;
+      letter-spacing: -0.01em;
+    }
+
+    nav.sidebar .brand span {
+      color: var(--accent);
+    }
+
+    nav.sidebar .sub {
+      font-size: 0.78rem;
+      color: var(--ink-dim);
+      margin-bottom: 28px;
+    }
+
+    nav.sidebar .group-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-dim);
+      margin: 22px 0 8px;
+    }
+
+    nav.sidebar a {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--ink-dim);
+      text-decoration: none;
+      font-size: 0.88rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    nav.sidebar a .n {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      opacity: 0.7;
+      min-width: 22px;
+    }
+
+    nav.sidebar a:hover {
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    nav.sidebar a.active {
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    main {
+      padding: 0;
+      max-width: 980px;
+    }
+
+    /* ───────── Hero ───────── */
+    .hero {
+      padding: 90px 64px 70px;
+      border-bottom: 1px solid var(--panel-border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -200px;
+      right: -200px;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, var(--accent-soft), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hero .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(2.1rem, 4vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      max-width: 760px;
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      background: linear-gradient(120deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p.lead {
+      font-size: 1.1rem;
+      color: var(--ink-dim);
+      max-width: 620px;
+    }
+
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      margin-top: 44px;
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .pipeline .step {
+      flex: 1;
+      min-width: 140px;
+      padding: 18px 16px;
+      background: var(--panel);
+      border-right: 1px solid var(--panel-border);
+      position: relative;
+    }
+
+    .pipeline .step:last-child {
+      border-right: none;
+    }
+
+    .pipeline .step .num {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+    }
+
+    .pipeline .step .label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .pipeline .step .file {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--ink-dim);
+      margin-top: 4px;
+    }
+
+    /* ───────── Sections ───────── */
+    section {
+      padding: 64px 64px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    section .tag {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+
+    section h2 {
+      font-family: var(--display);
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 18px;
+      max-width: 680px;
+    }
+
+    section h3 {
+      font-family: var(--display);
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 32px 0 12px;
+      color: var(--ink);
+    }
+
+    section p {
+      color: var(--ink-dim);
+      max-width: 700px;
+      margin-bottom: 14px;
+    }
+
+    section p strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    section ul,
+    section ol {
+      color: var(--ink-dim);
+      max-width: 700px;
+      margin: 0 0 16px 1.2rem;
+    }
+
+    section li {
+      margin-bottom: 8px;
+    }
+
+    section li strong {
+      color: var(--ink);
+    }
+
+    section li code {
+      color: var(--accent);
+    }
+
+    a.inline-link {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: var(--accent-soft);
+    }
+
+    /* ───────── Code blocks ───────── */
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      margin: 18px 0 26px;
+      overflow: hidden;
+      max-width: 100%;
+    }
+
+    .code-block .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--panel-border);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--ink-dim);
+    }
+
+    .code-block .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .code-block .dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #c5cdd8;
+    }
+
+    .code-block pre {
+      margin: 0;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: #1e2430;
+    }
+
+    .code-block code {
+      font-family: var(--mono);
+    }
+
+    /* syntax accents */
+    .tok-kw {
+      color: #7c3aed;
+    }
+
+    .tok-str {
+      color: #16a34a;
+    }
+
+    .tok-com {
+      color: #94a3b8;
+    }
+
+    .tok-fn {
+      color: #0ea5e9;
+    }
+
+    .tok-num {
+      color: #d97706;
+    }
+
+    .tok-op {
+      color: #d97706;
+    }
+
+    .tok-bool {
+      color: #d97706;
+    }
+
+    .terminal {
+      background: #f0f2f6;
+    }
+
+    .terminal .code-head {
+      background: #e5e8ef;
+    }
+
+    .terminal pre {
+      color: #16a34a;
+    }
+
+    .terminal .prompt {
+      color: var(--ink-dim);
+    }
+
+    /* ───────── Callouts ───────── */
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--panel);
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+      margin: 20px 0 26px;
+      max-width: 700px;
+    }
+
+    .callout.warn {
+      border-left-color: var(--accent2);
+    }
+
+    .callout p {
+      margin-bottom: 0;
+      color: var(--ink-dim);
+      font-size: 0.92rem;
+    }
+
+    .callout .callout-title {
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 0.86rem;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ───────── Hand comparison cards ───────── */
+    .hand-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      max-width: 700px;
+      margin: 20px 0 26px;
+    }
+
+    .hand-card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+
+    .hand-card.right {
+      border-top: 3px solid var(--right-color);
+    }
+
+    .hand-card.left {
+      border-top: 3px solid var(--left-color);
+    }
+
+    .hand-card .h-title {
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-family: var(--display);
+    }
+
+    .hand-card.right .h-title {
+      color: var(--right-color);
+    }
+
+    .hand-card.left .h-title {
+      color: var(--left-color);
+    }
+
+    .hand-card p {
+      font-size: 0.86rem;
+      margin-bottom: 0;
+    }
+
+    .hand-card code {
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    /* ───────── Table ───────── */
+    table.spec {
+      width: 100%;
+      max-width: 700px;
+      border-collapse: collapse;
+      margin: 18px 0 28px;
+      font-size: 0.88rem;
+    }
+
+    table.spec th {
+      text-align: left;
+      color: var(--ink-dim);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    table.spec td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--panel-border);
+      color: var(--ink-dim);
+    }
+
+    table.spec td:first-child {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+
+    table.spec tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* ───────── Model comparison cards ───────── */
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      max-width: 700px;
+      margin: 20px 0 28px;
+    }
+
+    .model-card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .model-card .m-name {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.86rem;
+      margin-bottom: 8px;
+    }
+
+    .model-card p {
+      font-size: 0.82rem;
+      margin-bottom: 0;
+      color: var(--ink-dim);
+    }
+
+    /* ───────── CV diagram ───────── */
+    .cv-diagram {
+      display: flex;
+      gap: 6px;
+      max-width: 700px;
+      margin: 20px 0 30px;
+      flex-wrap: wrap;
+    }
+
+    .cv-fold {
+      flex: 1;
+      min-width: 90px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .cv-fold .row {
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--ink-dim);
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .cv-fold .row:last-child {
+      border-bottom: none;
+    }
+
+    .cv-fold .row.test {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .cv-fold .fold-label {
+      text-align: center;
+      font-size: 0.68rem;
+      color: var(--ink-dim);
+      padding: 6px 0;
+      font-family: var(--mono);
+    }
+
+    /* ───────── Color swatches ───────── */
+    .swatch-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      max-width: 700px;
+      margin: 18px 0 28px;
+    }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 8px 14px 8px 8px;
+    }
+
+    .swatch .dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .swatch .meta {
+      font-size: 0.78rem;
+    }
+
+    .swatch .meta .name {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .swatch .meta .val {
+      color: var(--ink-dim);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    /* ───────── Footer ───────── */
+    footer {
+      padding: 48px 64px 80px;
+      color: var(--ink-dim);
+      font-size: 0.84rem;
+    }
+
+    footer .end-mark {
+      font-family: var(--mono);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    /* ───────── Responsive ───────── */
+    @media (max-width: 860px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      nav.sidebar {
+        display: none;
+      }
+
+      .hero {
+        padding: 60px 24px 50px;
+      }
+
+      section {
+        padding: 48px 24px;
+      }
+
+      footer {
+        padding: 40px 24px 60px;
+      }
+
+      .hand-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .model-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pipeline {
+        flex-direction: column;
+      }
+
+      .pipeline .step {
+        border-right: none;
+        border-bottom: 1px solid var(--panel-border);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    /* ───────── Full code section styles ───────── */
+    .full-code-section .code-block pre {
+      max-height: 500px;
+      overflow-y: auto;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    .full-code-section .code-block pre::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .full-code-section .code-block pre::-webkit-scrollbar-track {
+      background: var(--code-bg);
+    }
+
+    .full-code-section .code-block pre::-webkit-scrollbar-thumb {
+      background: var(--panel-border);
+      border-radius: 4px;
+    }
+
+    .full-code-section .code-block pre::-webkit-scrollbar-thumb:hover {
+      background: var(--ink-dim);
+    }
+
+    .file-badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 2px 10px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .code-tabs {
+      display: flex;
+      gap: 4px;
+      margin: 18px 0 0;
+      flex-wrap: wrap;
+    }
+
+    .code-tabs .tab-btn {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 8px 16px;
+      color: var(--ink-dim);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .code-tabs .tab-btn:hover {
+      background: var(--bg-soft);
+      color: var(--ink);
+    }
+
+    .code-tabs .tab-btn.active {
+      background: var(--code-bg);
+      color: var(--accent);
+      border-color: var(--accent-soft);
+    }
+
+    .code-tab-content {
+      display: none;
+    }
+
+    .code-tab-content.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="shell">
+
+    <nav class="sidebar" id="sidenav">
+      <div class="brand">Gestos<span>IA</span></div>
+      <div class="sub">Guía de desarrollo paso a paso</div>
+
+      <div class="group-label">Introducción</div>
+      <a href="#concepto"><span class="n">◎</span> De MediaPipe al ML</a>
+
+      <div class="group-label">Preparación</div>
+      <a href="#entorno"><span class="n">00</span> Entorno virtual</a>
+      <a href="#librerias"><span class="n">01</span> Librerías</a>
+
+
+      <div class="group-label">Código completo</div>
+      <a href="#codigo-completo"><span class="n">★</span> Ver los scripts</a>
+
+      <div class="group-label">Referencia</div>
+      <a href="#estructura"><span class="n">15</span> Estructura de archivos</a>
+    </nav>
+
+    <main>
+
+      <header class="hero">
+        <div class="eyebrow">Visión por computador · Machine Learning</div>
+        <h1>Reconocimiento de gestos con <em>MediaPipe</em> y Scikit-learn</h1>
+        <p class="lead">
+          Guía completa para construir, desde cero, un sistema que detecta la mano con la cámara,
+          aprende a reconocer gestos personalizados y muestra una indicación en pantalla en tiempo real.
+        </p>
+
+      </header>
+
+      <!-- ───────────────── INTRODUCCIÓN CONCEPTUAL ───────────────── -->
+      <section id="concepto">
+        <div class="tag">Introducción</div>
+        <h2>De MediaPipe a un modelo de Machine Learning</h2>
+        <p>
+          Antes de escribir una sola línea de código, es importante entender <strong>qué problema resuelve este proyecto</strong>
+          y cómo sus tres piezas principales encajan entre sí.
+        </p>
+
+        <h3>¿Qué hace MediaPipe en este proyecto?</h3>
+        <p>
+          MediaPipe Hands detecta la mano en cada cuadro de video y devuelve <strong>21 puntos de referencia</strong>
+          (landmarks): la muñeca, los nudillos y las puntas de los cinco dedos. Cada punto trae tres coordenadas,
+          así que una mano completa son <strong>63 números</strong> que describen su postura exacta en ese instante.
+        </p>
+
+        <div class="code-block terminal">
+          <div class="code-head"><span>ejemplo de coordenadas devueltas por MediaPipe Hands</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre>Muñeca:          (x=0.45, y=0.62, z=-0.02)
+Base del pulgar: (x=0.41, y=0.55, z=-0.01)
+Punta del índice:(x=0.38, y=0.31, z= 0.00)
+...</pre>
+        </div>
+
+        <div class="callout warn">
+          <div class="callout-title">⚠️ El límite de MediaPipe</div>
+          <p>MediaPipe <strong>no sabe qué gesto estás haciendo</strong>. Solo entrega números: posiciones de los 21 puntos.
+          No distingue entre "pulgar arriba" y "palma abierta". Esa interpretación la tiene que aprender el modelo de Machine Learning.</p>
+        </div>
+
+        <h3>¿Dónde entra el Machine Learning?</h3>
+        <p>
+          Un modelo de Machine Learning aprende a leer esos 63 números y asociarlos con el gesto correcto.
+          Para eso, este proyecto sigue tres etapas en orden:
+        </p>
+
+        <!-- Flujo del proyecto -->
+        <div style="background:var(--panel);border:1px solid var(--panel-border);border-radius:12px;padding:24px 28px;max-width:680px;margin:20px 0 10px;">
+          <div style="display:flex;align-items:flex-start;gap:0;flex-wrap:wrap;">
+            <div style="text-align:center;flex:1;min-width:120px;padding:0 8px;">
+              <div style="font-size:2rem;margin-bottom:8px;">📸</div>
+              <div style="font-weight:700;font-size:0.88rem;color:var(--ink);margin-bottom:4px;">1 · Capturar</div>
+              <div style="font-size:0.75rem;color:var(--ink-dim);line-height:1.5;">Grabar gestos frente a la cámara y guardar las coordenadas en un CSV con su etiqueta.</div>
+            </div>
+            <div style="color:var(--accent);font-size:1.4rem;padding:0 2px;margin-top:28px;">→</div>
+            <div style="text-align:center;flex:1;min-width:120px;padding:0 8px;">
+              <div style="font-size:2rem;margin-bottom:8px;">🧠</div>
+              <div style="font-weight:700;font-size:0.88rem;color:var(--ink);margin-bottom:4px;">2 · Entrenar</div>
+              <div style="font-size:0.75rem;color:var(--ink-dim);line-height:1.5;">Alimentar ese CSV a tres algoritmos de ML y elegir automáticamente el que mejor acierta.</div>
+            </div>
+            <div style="color:var(--accent);font-size:1.4rem;padding:0 2px;margin-top:28px;">→</div>
+            <div style="text-align:center;flex:1;min-width:120px;padding:0 8px;">
+              <div style="font-size:2rem;margin-bottom:8px;">⚡</div>
+              <div style="font-weight:700;font-size:0.88rem;color:var(--ink);margin-bottom:4px;">3 · Reconocer</div>
+              <div style="font-size:0.75rem;color:var(--ink-dim);line-height:1.5;">Usar el modelo entrenado en tiempo real para identificar el gesto en cada cuadro de video.</div>
+            </div>
+          </div>
+        </div>
+
+        <h3>El dataset: de gestos a números</h3>
+        <p>
+          Cada vez que se hace un gesto frente a la cámara, el script de captura toma los 63 valores de MediaPipe,
+          los normaliza (para que la distancia a la cámara no afecte) y los guarda en un archivo CSV junto con
+          el nombre del gesto. Una fila por cada muestra capturada:
+        </p>
+
+        <table class="spec">
+          <tr>
+            <th>x0, y0, z0 … x20, y20, z20 (63 valores)</th>
+            <th>is_right</th>
+            <th>is_left</th>
+            <th>gesto</th>
+          </tr>
+          <tr>
+            <td>0.00, 0.00, 0.00, 0.12, -0.18 …</td>
+            <td>1</td>
+            <td>0</td>
+            <td>pulgar_arriba</td>
+          </tr>
+          <tr>
+            <td>0.00, 0.00, 0.00, -0.05, -0.22 …</td>
+            <td>1</td>
+            <td>0</td>
+            <td>pulgar_arriba</td>
+          </tr>
+          <tr>
+            <td>0.00, 0.00, 0.00, 0.08, -0.31 …</td>
+            <td>0</td>
+            <td>1</td>
+            <td>palma_abierta</td>
+          </tr>
+        </table>
+        <p>
+          Cuantas más muestras por gesto (el script recomienda 300), más ejemplos tiene el modelo para aprender
+          y más robusto será ante variaciones de iluminación, ángulo o tamaño de la mano.
+        </p>
+
+        <h3>El entrenamiento: encontrar patrones</h3>
+        <p>
+          Con ese CSV, el script de entrenamiento prueba tres algoritmos — <strong>Random Forest, KNN y SVM</strong> —
+          y los evalúa con validación cruzada para determinar cuál reconoce mejor los gestos capturados.
+          El ganador se ajusta finamente y se guarda como un archivo <code>.pkl</code> listo para usarse.
+        </p>
+
+        <h3>El reconocimiento en vivo</h3>
+        <p>
+          Una vez que el modelo está entrenado, el tercer script lo carga y repite el mismo proceso en tiempo real:
+          por cada cuadro de video, MediaPipe extrae los 63 puntos, el modelo predice el gesto,
+          y la aplicación lo muestra en pantalla con una barra de confianza.
+        </p>
+
+        <div class="callout">
+          <div class="callout-title">🎯 La idea clave del proyecto</div>
+          <p>
+            <strong>MediaPipe es el sensor</strong> que convierte la mano en números.
+            <strong>El modelo de ML</strong> aprende a leer esos números y decir qué gesto es.
+            <strong>La aplicación</strong> usa esa predicción para mostrar una respuesta en pantalla en tiempo real.
+            Los tres scripts del proyecto implementan exactamente esas tres responsabilidades, en ese orden.
+          </p>
+        </div>
+
+        <p style="margin-top:8px;">
+          Con ese mapa en mente, los pasos siguientes explican cómo instalar el entorno y construir cada pieza desde cero.
+        </p>
+      </section>
+
+      <!-- ───────────────── 00 ENTORNO ───────────────── -->
+      <section id="entorno">
+        <div class="tag">Paso 00</div>
+        <h2>Crear el entorno virtual</h2>
+        <p>
+          Todo el proyecto se ejecuta sobre <strong>Python 3.10</strong>, ya que es la versión con la que
+          MediaPipe tiene mejor compatibilidad. Antes de instalar nada hay que verificar la versión disponible.
+        </p>
+
+        <div class="code-block terminal">
+          <div class="code-head"><span>terminal</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre><span class="prompt">$</span> python --version
+<span class="tok-com"># Debe mostrar algo como: Python 3.10.x</span></pre>
+        </div>
+
+        <p>Si no tienes Python 3.10 instalado, descárgalo desde el sitio oficial antes de continuar.</p>
+
+        <h3>Crear el entorno</h3>
+        <div class="code-block terminal">
+          <div class="code-head"><span>terminal</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre><span class="prompt">$</span> py -3.10 -m venv venv</pre>
+        </div>
+        <p>Esto crea una carpeta <code>venv/</code> con un Python aislado solo para este proyecto, evitando conflictos
+          con otras versiones de librerías instaladas en el sistema.</p>
+
+        <h3>Activar el entorno (Windows)</h3>
+        <div class="code-block terminal">
+          <div class="code-head"><span>terminal</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre><span class="prompt">$</span> venv\Scripts\activate
+<span class="tok-com"># La terminal mostrará: (venv) C:\ruta_del_proyecto&gt;</span></pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">💡 Por qué importa</div>
+          <p>El prefijo <code>(venv)</code> confirma que los paquetes que instales a continuación quedan dentro de esta
+            carpeta y no afectan al Python global del sistema.</p>
+        </div>
+      </section>
+
+      <!-- ───────────────── 01 LIBRERIAS ───────────────── -->
+      <section id="librerias">
+        <div class="tag">Paso 01</div>
+        <h2>Instalar las librerías</h2>
+        <p>Con el entorno activado, se instalan las cuatro piezas que sostienen el proyecto: visión por computador,
+          detección de manos, machine learning clásico y persistencia de modelos.</p>
+
+        <div class="code-block terminal">
+          <div class="code-head"><span>terminal</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre><span class="prompt">$</span> pip install mediapipe==0.10.14 opencv-python==4.9.0.80 scikit-learn pandas joblib</pre>
+        </div>
+
+        <table class="spec">
+          <tr>
+            <th>Librería</th>
+            <th>Rol en el proyecto</th>
+          </tr>
+          <tr>
+            <td>opencv-python</td>
+            <td>Captura el video de la cámara y dibuja todo lo que se ve en pantalla (texto, barras, landmarks).</td>
+          </tr>
+          <tr>
+            <td>mediapipe</td>
+            <td>Detecta la mano en cada cuadro y devuelve 21 puntos (landmarks) de su esqueleto.</td>
+          </tr>
+          <tr>
+            <td>scikit-learn</td>
+            <td>Entrena y evalúa los modelos de clasificación que aprenden a distinguir gestos.</td>
+          </tr>
+          <tr>
+            <td>pandas</td>
+            <td>Lee y organiza el archivo CSV con las muestras capturadas.</td>
+          </tr>
+          <tr>
+            <td>joblib</td>
+            <td>Guarda y carga el modelo entrenado como archivo <code>.pkl</code>.</td>
+          </tr>
+        </table>
+
+        <p>Si el proyecto trae un archivo <code>requirements.txt</code>, basta con:</p>
+        <div class="code-block terminal">
+          <div class="code-head"><span>terminal</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre><span class="prompt">$</span> pip install -r requirements.txt</pre>
+        </div>
+      </section>
+
+
+
+      <!-- ───────────────── CÓDIGO COMPLETO ───────────────── -->
+      <section id="codigo-completo" class="full-code-section">
+        <div class="tag">Código fuente</div>
+        <h2>Los tres scripts completos</h2>
+        <p>
+          A continuación tienes el código completo de los tres archivos Python que componen el proyecto.
+          Puedes copiarlos directamente y guardarlos en tu máquina para empezar a trabajar.
+        </p>
+
+        <!-- Tabs -->
+        <div class="code-tabs">
+          <button class="tab-btn active" data-tab="tab-capturar">1-capturar_gestos.py</button>
+          <button class="tab-btn" data-tab="tab-entrenar">2-entrenar_modelo.py</button>
+          <button class="tab-btn" data-tab="tab-reconocer">3-reconocer_gestos.py</button>
+        </div>
+
+        <!-- Tab 1: Capturar -->
+        <div id="tab-capturar" class="code-tab-content active">
+          <div class="file-badge">📁 1-capturar_gestos.py</div>
+          <div class="code-block">
+            <div class="code-head"><span>python</span>
+              <div class="dots"><span></span><span></span><span></span></div>
+            </div>
+            <pre>import cv2
+import mediapipe as mp
+import csv
+import numpy as np
+import os
+import time
+from datetime import datetime
+
+<span class="tok-com"># ── CONFIGURACIÓN DE COLORES (más visibles) ──────────────────────────────</span>
+COLOR_TEXTO_PRINCIPAL = (0, 0, 0)        <span class="tok-com"># Negro (para texto principal)</span>
+COLOR_TEXTO_SECUNDARIO = (50, 50, 50)    <span class="tok-com"># Gris oscuro</span>
+COLOR_TEXTO_HUD = (200, 200, 200)        <span class="tok-com"># Gris claro (para HUD)</span>
+COLOR_TEXTO_EXITO = (0, 200, 255)        <span class="tok-com"># Naranja (para mensajes de éxito)</span>
+COLOR_BARRA = (0, 200, 80)               <span class="tok-com"># Verde oscuro (barra de progreso)</span>
+COLOR_BARRA_COMPLETA = (0, 255, 0)       <span class="tok-com"># Verde (barra completa)</span>
+COLOR_BORDE_BARRA = (100, 100, 100)      <span class="tok-com"># Gris oscuro</span>
+
+mp_hands = mp.solutions.hands
+mp_drawing = mp.solutions.drawing_utils
+
+hands = mp_hands.Hands(
+    max_num_hands=2,
+    min_detection_confidence=0.7,
+    min_tracking_confidence=0.7
+)
+
+cap = cv2.VideoCapture(0)
+
+<span class="tok-com"># ── Crear carpetas necesarias ──────────────────────────────────────────────</span>
+CARPETA_DATASET = "dataset"
+<span class="tok-kw">if</span> <span class="tok-kw">not</span> os.path.exists(CARPETA_DATASET):
+    os.makedirs(CARPETA_DATASET)
+    <span class="tok-fn">print</span>(f"📁 Carpeta '{CARPETA_DATASET}' creada")
+
+CARPETA_FOTOS = "fotos_gestos"
+<span class="tok-kw">if</span> <span class="tok-kw">not</span> os.path.exists(CARPETA_FOTOS):
+    os.makedirs(CARPETA_FOTOS)
+    <span class="tok-fn">print</span>(f"📁 Carpeta '{CARPETA_FOTOS}' creada")
+
+<span class="tok-com"># ── Archivo de dataset ──────────────────────────────────────────────────────</span>
+ARCHIVO = os.path.join(CARPETA_DATASET, "gestos.csv")
+archivo_existe = os.path.isfile(ARCHIVO)
+
+archivo = <span class="tok-fn">open</span>(ARCHIVO, "a", newline="")
+writer = csv.writer(archivo)
+
+<span class="tok-kw">if</span> <span class="tok-kw">not</span> archivo_existe:
+    headers = []
+    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(21):
+        headers.append(f"x{i}")
+    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(21):
+        headers.append(f"y{i}")
+    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(21):
+        headers.append(f"z{i}")
+    headers += ["is_right", "is_left", "gesto"]
+    writer.writerow(headers)
+    <span class="tok-fn">print</span>(f"📄 Archivo '{ARCHIVO}' creado con encabezados")
+
+gesto = <span class="tok-fn">input</span>("Nombre del gesto: ")
+objetivo = <span class="tok-fn">int</span>(<span class="tok-fn">input</span>("Número de muestras (recomendado 300): ") <span class="tok-kw">or</span> 300)
+
+contador = 0
+ultimo_guardado = 0
+COOLDOWN = 0.05
+modo_auto = False
+
+<span class="tok-com"># ── Variable para controlar que solo se guarde UNA foto ──────────────────</span>
+foto_ya_guardada = False
+
+<span class="tok-kw">def</span> <span class="tok-fn">normalizar_puntos</span>(landmarks):
+    puntos = np.array([[lm.x, lm.y, lm.z] <span class="tok-kw">for</span> lm <span class="tok-kw">in</span> landmarks])
+    origen = puntos[0].copy()
+    puntos -= origen
+    escala = np.max(np.linalg.norm(puntos, axis=1))
+    <span class="tok-kw">if</span> escala > 0:
+        puntos /= escala
+    <span class="tok-kw">return</span> puntos.flatten().tolist()
+
+<span class="tok-kw">def</span> <span class="tok-fn">dibujar_barra_progreso</span>(frame, contador, objetivo):
+    h, w = frame.shape[:2]
+    pct = contador / objetivo
+    bw = w - 40
+    bh = 18
+    by = h - 40
+
+    <span class="tok-com"># Fondo barra</span>
+    cv2.rectangle(frame, (20, by), (20 + bw, by + bh), (60, 60, 60), -1)
+    <span class="tok-com"># Relleno progreso</span>
+    color = COLOR_BARRA <span class="tok-kw">if</span> pct < 0.8 <span class="tok-kw">else</span> COLOR_BARRA_COMPLETA
+    cv2.rectangle(frame, (20, by), (20 + <span class="tok-fn">int</span>(bw * pct), by + bh), color, -1)
+    <span class="tok-com"># Borde</span>
+    cv2.rectangle(frame, (20, by), (20 + bw, by + bh), COLOR_BORDE_BARRA, 1)
+    <span class="tok-com"># Texto - EN NEGRO para que se vea mejor</span>
+    texto = f"{contador}/{objetivo} muestras"
+    cv2.putText(frame, texto, (20, by - 8), cv2.FONT_HERSHEY_SIMPLEX,
+                0.55, (0, 0, 0), 2, cv2.LINE_AA)
+
+<span class="tok-kw">def</span> <span class="tok-fn">guardar_foto_unica</span>(frame, gesto, handedness):
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    nombre_archivo = f"{gesto}_{handedness}_referencia_{timestamp}.jpg"
+    ruta_completa = os.path.join(CARPETA_FOTOS, nombre_archivo)
+    cv2.imwrite(ruta_completa, frame)
+    <span class="tok-kw">return</span> ruta_completa
+
+<span class="tok-kw">while</span> <span class="tok-kw">True</span>:
+    ret, frame = cap.read()
+    <span class="tok-kw">if</span> <span class="tok-kw">not</span> ret:
+        <span class="tok-kw">break</span>
+
+    frame = cv2.flip(frame, 1)
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    result = hands.process(rgb)
+
+    ahora = time.time()
+    foto_guardada = False
+
+    <span class="tok-kw">if</span> result.multi_hand_landmarks:
+        <span class="tok-kw">for</span> i, hand <span class="tok-kw">in</span> enumerate(result.multi_hand_landmarks):
+
+            puntos_norm = normalizar_puntos(hand.landmark)
+            handedness = result.multi_handedness[i].classification[0].label
+
+            <span class="tok-com"># Mostrar instrucciones - AHORA EN NEGRO</span>
+            modo_txt = "AUTO" <span class="tok-kw">if</span> modo_auto <span class="tok-kw">else</span> "tecla S"
+            estado_foto = "✅ Foto guardada" <span class="tok-kw">if</span> foto_ya_guardada <span class="tok-kw">else</span> "📷 Foto pendiente"
+            
+            <span class="tok-com"># Texto principal en NEGRO con fondo claro para visibilidad</span>
+            texto_info = f"[{handedness}] Gesto: {gesto} | Guardar: {modo_txt} | {estado_foto}"
+            
+            <span class="tok-com"># Fondo semitransparente para el texto (para que se vea mejor)</span>
+            overlay = frame.copy()
+            cv2.rectangle(overlay, (5, 5), (len(texto_info) * 14 + 10, 45), (255, 255, 255), -1)
+            cv2.addWeighted(overlay, 0.5, frame, 0.5, 0, frame)
+            
+            <span class="tok-com"># Texto en NEGRO y más grande</span>
+            cv2.putText(frame, texto_info,
+                        (10, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 1, cv2.LINE_AA)
+
+            <span class="tok-com"># Guardar muestra</span>
+            guardar = False
+            <span class="tok-kw">if</span> modo_auto <span class="tok-kw">and</span> (ahora - ultimo_guardado) > COOLDOWN:
+                guardar = True
+            <span class="tok-kw">elif</span> cv2.waitKey(1) & 0xFF == <span class="tok-fn">ord</span>("s"):
+                guardar = True
+
+            <span class="tok-kw">if</span> guardar <span class="tok-kw">and</span> contador < objetivo:
+                lado = [1, 0] <span class="tok-kw">if</span> handedness == "Right" <span class="tok-kw">else</span> [0, 1]
+                writer.writerow(puntos_norm + lado + [gesto])
+                contador += 1
+                ultimo_guardado = ahora
+                
+                <span class="tok-kw">if</span> <span class="tok-kw">not</span> foto_ya_guardada:
+                    <span class="tok-kw">try</span>:
+                        ruta_foto = guardar_foto_unica(frame, gesto, handedness)
+                        foto_ya_guardada = True
+                        foto_guardada = True
+                        <span class="tok-fn">print</span>(f"📸 Foto de referencia guardada: {ruta_foto}")
+                    <span class="tok-kw">except</span> Exception <span class="tok-kw">as</span> e:
+                        <span class="tok-fn">print</span>(f"❌ Error al guardar foto: {e}")
+
+            <span class="tok-com"># Dibujar landmarks</span>
+            mp_drawing.draw_landmarks(
+                frame, hand, mp_hands.HAND_CONNECTIONS,
+                mp_drawing.DrawingSpec(color=(255, 255, 255), thickness=2, circle_radius=3),
+                mp_drawing.DrawingSpec(color=(100, 200, 255), thickness=2)
+            )
+
+    <span class="tok-com"># Mostrar mensaje si se guardó foto - EN NEGRO</span>
+    <span class="tok-kw">if</span> foto_guardada:
+        cv2.putText(frame, "📸 FOTO DE REFERENCIA GUARDADA", 
+                    (frame.shape[1] - 320, 60), 
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 1, cv2.LINE_AA)
+
+    <span class="tok-com"># HUD superior - EN NEGRO</span>
+    texto_hud = f"A: modo auto | S: guardar | ESC: salir | Fotos en: {CARPETA_FOTOS}"
+    cv2.putText(frame, texto_hud,
+                (10, frame.shape[0] - 55), cv2.FONT_HERSHEY_SIMPLEX,
+                0.5, (0, 0, 0), 1, cv2.LINE_AA)
+
+    dibujar_barra_progreso(frame, contador, objetivo)
+
+    cv2.imshow("Captura de gestos", frame)
+
+    key = cv2.waitKey(1) & 0xFF
+    <span class="tok-kw">if</span> key == 27:
+        <span class="tok-kw">break</span>
+    <span class="tok-kw">elif</span> key == <span class="tok-fn">ord</span>("a"):
+        modo_auto = <span class="tok-kw">not</span> modo_auto
+        <span class="tok-fn">print</span>(f"Modo auto: {'ON' <span class="tok-kw">if</span> modo_auto <span class="tok-kw">else</span> 'OFF'}")
+
+    <span class="tok-kw">if</span> contador >= objetivo:
+        <span class="tok-fn">print</span>(f"✓ Dataset completo: {contador} muestras de '{gesto}'")
+        <span class="tok-kw">if</span> foto_ya_guardada:
+            <span class="tok-fn">print</span>(f"📸 Foto de referencia guardada en: {CARPETA_FOTOS}/")
+        <span class="tok-kw">else</span>:
+            <span class="tok-fn">print</span>(f"⚠️  No se guardó foto de referencia")
+        
+        cv2.putText(frame, "¡Dataset completo! Presiona ESC",
+                    (80, frame.shape[0] // 2), cv2.FONT_HERSHEY_SIMPLEX,
+                    1.0, (0, 0, 0), 1, cv2.LINE_AA)
+        cv2.imshow("Captura de gestos", frame)
+        cv2.waitKey(2000)
+        <span class="tok-kw">break</span>
+
+cap.release()
+archivo.close()
+cv2.destroyAllWindows()
+
+total_lineas = sum(1 <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-fn">open</span>(ARCHIVO))
+<span class="tok-fn">print</span>(f"\n📊 Resumen final:")
+<span class="tok-fn">print</span>(f"  - Dataset: {total_lineas} muestras en '{ARCHIVO}'")
+<span class="tok-fn">print</span>(f"  - Fotos: {'1 foto de referencia' <span class="tok-kw">if</span> foto_ya_guardada <span class="tok-kw">else</span> '0 fotos'} en '{CARPETA_FOTOS}/'")
+<span class="tok-fn">print</span>(f"  - Gesto: '{gesto}'")
+<span class="tok-fn">print</span>(f"  - Modo auto: {'ON' <span class="tok-kw">if</span> modo_auto <span class="tok-kw">else</span> 'OFF'}")</pre>
+          </div>
+        </div>
+
+        <!-- Tab 2: Entrenar -->
+        <div id="tab-entrenar" class="code-tab-content">
+          <div class="file-badge">📁 2-entrenar_modelo.py</div>
+          <div class="code-block">
+            <div class="code-head"><span>python</span>
+              <div class="dots"><span></span><span></span><span></span></div>
+            </div>
+            <pre>import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.svm import SVC
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import classification_report, confusion_matrix, ConfusionMatrixDisplay
+from sklearn.model_selection import GridSearchCV
+import joblib
+import matplotlib.pyplot as plt
+import warnings
+import os
+from datetime import datetime
+warnings.filterwarnings("ignore")
+
+<span class="tok-com"># ── Crear carpeta para modelos ──────────────────────────────────────────────</span>
+CARPETA_MODELOS = "models"
+<span class="tok-kw">if</span> <span class="tok-kw">not</span> os.path.exists(CARPETA_MODELOS):
+    os.makedirs(CARPETA_MODELOS)
+    <span class="tok-fn">print</span>(f"📁 Carpeta '{CARPETA_MODELOS}' creada")
+
+<span class="tok-com"># ── 1. Cargar dataset ────────────────────────────────────────────────────────</span>
+<span class="tok-kw">try</span>:
+    data = pd.read_csv("dataset/gestos.csv", header=None, encoding='utf-8')
+<span class="tok-kw">except</span> UnicodeDecodeError:
+    <span class="tok-kw">try</span>:
+        <span class="tok-fn">print</span>("⚠️  UTF-8 falló, intentando con Latin-1...")
+        data = pd.read_csv("dataset/gestos.csv", header=None, encoding='latin-1')
+    <span class="tok-kw">except</span> UnicodeDecodeError:
+        <span class="tok-fn">print</span>("⚠️  Latin-1 falló, intentando con cp1252...")
+        data = pd.read_csv("dataset/gestos.csv", header=None, encoding='cp1252')
+
+<span class="tok-fn">print</span>(f"Dataset original: {len(data)} muestras, {data.iloc[:, -1].nunique()} gestos distintos")
+<span class="tok-fn">print</span>("Distribución por clase (original):")
+<span class="tok-fn">print</span>(data.iloc[:, -1].value_counts())
+
+<span class="tok-com"># ── 2. FILTRAR clases con pocas muestras ──────────────────────────────────</span>
+MIN_MUESTRAS = 10
+
+conteos = data.iloc[:, -1].value_counts()
+clases_validas = conteos[conteos >= MIN_MUESTRAS].index.tolist()
+<span class="tok-fn">print</span>(f"\n📊 Clases con al menos {MIN_MUESTRAS} muestras: {clases_validas}")
+
+data_filtrado = data[data.iloc[:, -1].isin(clases_validas)]
+<span class="tok-fn">print</span>(f"Dataset filtrado: {len(data_filtrado)} muestras")
+
+<span class="tok-fn">print</span>("\nDistribución por clase (filtrado):")
+<span class="tok-fn">print</span>(data_filtrado.iloc[:, -1].value_counts())
+
+<span class="tok-com"># ── 3. Verificar balance ─────────────────────────────────────────────────────</span>
+X = data_filtrado.iloc[:, :-1].values
+y = data_filtrado.iloc[:, -1].values
+
+conteos = pd.Series(y).value_counts()
+minimo = conteos.min()
+maximo = conteos.max()
+<span class="tok-kw">if</span> maximo / minimo > 2:
+    <span class="tok-fn">print</span>(f"\n⚠  Dataset desbalanceado (ratio {maximo/minimo:.1f}x). "
+          "Considera capturar más muestras del gesto minoritario.")
+
+<span class="tok-com"># ── 4. Dividir datos ─────────────────────────────────────────────────────────</span>
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+<span class="tok-fn">print</span>(f"\n📊 División de datos:")
+<span class="tok-fn">print</span>(f"  - Entrenamiento: {len(X_train)} muestras")
+<span class="tok-fn">print</span>(f"  - Prueba: {len(X_test)} muestras")
+
+<span class="tok-com"># ── 5. Definir modelos a comparar ────────────────────────────────────────────</span>
+candidatos = {
+    "RandomForest": Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", RandomForestClassifier(n_estimators=300, random_state=42, n_jobs=-1))
+    ]),
+    "SVM_RBF": Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", SVC(kernel="rbf", C=10, gamma="scale",
+                    probability=True, random_state=42))
+    ]),
+    "GradientBoosting": Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", GradientBoostingClassifier(n_estimators=200, learning_rate=0.1,
+                                           max_depth=4, random_state=42))
+    ]),
+}
+
+<span class="tok-com"># ── 6. Validación cruzada para elegir el mejor modelo ───────────────────────</span>
+<span class="tok-fn">print</span>("\n── Validación cruzada (5-fold) ──")
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+resultados = {}
+
+<span class="tok-kw">for</span> nombre, pipeline <span class="tok-kw">in</span> candidatos.items():
+    scores = cross_val_score(pipeline, X_train, y_train, cv=cv,
+                             scoring="accuracy", n_jobs=-1)
+    resultados[nombre] = scores
+    <span class="tok-fn">print</span>(f"  {nombre:<20} acc: {scores.mean()*100:.2f}% ± {scores.std()*100:.2f}%")
+
+mejor_nombre = max(resultados, key=<span class="tok-kw">lambda</span> k: resultados[k].mean())
+<span class="tok-fn">print</span>(f"\n✓ Mejor modelo: {mejor_nombre}")
+modelo_final = candidatos[mejor_nombre]
+
+<span class="tok-com"># ── 7. Ajuste fino con GridSearch del mejor modelo ───────────────────────────</span>
+<span class="tok-kw">if</span> mejor_nombre == "RandomForest":
+    param_grid = {
+        "clf__n_estimators": [200, 300, 500],
+        "clf__max_depth": [None, 20, 40],
+        "clf__min_samples_split": [2, 5],
+    }
+<span class="tok-kw">elif</span> mejor_nombre == "SVM_RBF":
+    param_grid = {
+        "clf__C": [1, 10, 50],
+        "clf__gamma": ["scale", "auto"],
+    }
+<span class="tok-kw">else</span>:
+    param_grid = {
+        "clf__n_estimators": [100, 200],
+        "clf__learning_rate": [0.05, 0.1],
+    }
+
+<span class="tok-fn">print</span>("\n── GridSearchCV (puede tardar) ──")
+gs = GridSearchCV(modelo_final, param_grid, cv=cv,
+                  scoring="accuracy", n_jobs=-1, verbose=0)
+gs.fit(X_train, y_train)
+<span class="tok-fn">print</span>(f"  Mejores parámetros: {gs.best_params_}")
+<span class="tok-fn">print</span>(f"  Mejor CV acc:       {gs.best_score_*100:.2f}%")
+
+modelo_optimo = gs.best_estimator_
+
+<span class="tok-com"># ── 8. Evaluación final ──────────────────────────────────────────────────────</span>
+y_pred = modelo_optimo.predict(X_test)
+acc = (y_pred == y_test).mean()
+<span class="tok-fn">print</span>(f"\n── Resultado en test ──")
+<span class="tok-fn">print</span>(f"  Accuracy: {acc*100:.2f}%")
+<span class="tok-fn">print</span>("\nConfianza por gesto:")
+<span class="tok-fn">print</span>(classification_report(y_test, y_pred))
+
+<span class="tok-com"># ── 9. Guardar modelo en carpeta 'models' ──────────────────────────────────</span>
+<span class="tok-fn">print</span>("\n── Guardando modelo ──")
+
+ruta_modelo = os.path.join(CARPETA_MODELOS, "modelo_gestos.pkl")
+joblib.dump(modelo_optimo, ruta_modelo)
+<span class="tok-fn">print</span>(f"  ✓ Modelo guardado en: {ruta_modelo}")
+
+scaler = modelo_optimo.named_steps['scaler']
+ruta_scaler = os.path.join(CARPETA_MODELOS, "scaler_gestos.pkl")
+joblib.dump(scaler, ruta_scaler)
+<span class="tok-fn">print</span>(f"  ✓ Escalador guardado en: {ruta_scaler}")
+
+info_modelo = {
+    'nombre': 'modelo_gestos.pkl',
+    'fecha_creacion': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    'mejor_modelo': mejor_nombre,
+    'mejores_parametros': gs.best_params_,
+    'clases': modelo_optimo.classes_.tolist() <span class="tok-kw">if</span> hasattr(modelo_optimo, 'classes_') <span class="tok-kw">else</span> None,
+    'caracteristicas': X.shape[1],
+    'accuracy_train': gs.best_score_,
+    'accuracy_test': acc,
+    'num_muestras': len(data_filtrado),
+    'num_gestos': data_filtrado.iloc[:, -1].nunique(),
+    'distribucion_gestos': data_filtrado.iloc[:, -1].value_counts().to_dict(),
+    'muestras_eliminadas': len(data) - len(data_filtrado),
+    'clases_eliminadas': [c <span class="tok-kw">for</span> c <span class="tok-kw">in</span> conteos.index <span class="tok-kw">if</span> c <span class="tok-kw">not</span> <span class="tok-kw">in</span> clases_validas]
+}
+
+ruta_info = os.path.join(CARPETA_MODELOS, "info_modelo.txt")
+<span class="tok-kw">with</span> open(ruta_info, 'w', encoding='utf-8') <span class="tok-kw">as</span> f:
+    f.write("=" * 50 + "\n")
+    f.write("INFORMACIÓN DEL MODELO DE GESTOS\n")
+    f.write("=" * 50 + "\n\n")
+    
+    f.write(f"📅 Fecha creación: {info_modelo['fecha_creacion']}\n")
+    f.write(f"🏆 Mejor modelo: {info_modelo['mejor_modelo']}\n")
+    f.write(f"⚙️  Mejores parámetros: {info_modelo['mejores_parametros']}\n\n")
+    
+    f.write("📊 Rendimiento:\n")
+    f.write(f"  - Accuracy (CV): {info_modelo['accuracy_train']*100:.2f}%\n")
+    f.write(f"  - Accuracy (Test): {info_modelo['accuracy_test']*100:.2f}%\n\n")
+    
+    f.write("📋 Dataset:\n")
+    f.write(f"  - Total muestras: {info_modelo['num_muestras']}\n")
+    f.write(f"  - Gestos únicos: {info_modelo['num_gestos']}\n")
+    f.write(f"  - Características: {info_modelo['caracteristicas']}\n")
+    f.write(f"  - Clases: {info_modelo['clases']}\n")
+    f.write(f"  - Muestras eliminadas: {info_modelo['muestras_eliminadas']}\n")
+    <span class="tok-kw">if</span> info_modelo['clases_eliminadas']:
+        f.write(f"  - Clases eliminadas: {info_modelo['clases_eliminadas']}\n\n")
+    
+    f.write("📈 Distribución por gesto:\n")
+    <span class="tok-kw">for</span> gesto, count <span class="tok-kw">in</span> info_modelo['distribucion_gestos'].items():
+        f.write(f"  - {gesto}: {count} muestras\n")
+    
+    f.write("\n" + "=" * 50 + "\n")
+    f.write("ESTRUCTURA DE ARCHIVOS\n")
+    f.write("=" * 50 + "\n")
+    f.write(f"{CARPETA_MODELOS}/\n")
+    f.write(f"├── modelo_gestos.pkl     # Modelo entrenado\n")
+    f.write(f"├── scaler_gestos.pkl     # Escalador para preprocesar\n")
+    f.write(f"└── info_modelo.txt       # Esta información\n")
+
+<span class="tok-fn">print</span>(f"  ✓ Información guardada en: {ruta_info}")
+
+<span class="tok-fn">print</span>(f"\n📂 Contenido de '{CARPETA_MODELOS}/':")
+<span class="tok-kw">for</span> archivo <span class="tok-kw">in</span> sorted(os.listdir(CARPETA_MODELOS)):
+    ruta_archivo = os.path.join(CARPETA_MODELOS, archivo)
+    tamaño = os.path.getsize(ruta_archivo)
+    <span class="tok-fn">print</span>(f"  - {archivo} ({tamaño/1024:.2f} KB)")
+
+<span class="tok-com"># ── 10. Gráficas diagnóstico ─────────────────────────────────────────────────</span>
+<span class="tok-fn">print</span>("\n── Generando gráficas ──")
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+nombres = list(resultados.keys())
+medias = [resultados[n].mean() * 100 <span class="tok-kw">for</span> n <span class="tok-kw">in</span> nombres]
+stds = [resultados[n].std() * 100 <span class="tok-kw">for</span> n <span class="tok-kw">in</span> nombres]
+bars = axes[0].bar(nombres, medias, yerr=stds, capsize=6,
+                   color=["#4CAF50" <span class="tok-kw">if</span> n == mejor_nombre <span class="tok-kw">else</span> "#90A4AE" <span class="tok-kw">for</span> n <span class="tok-kw">in</span> nombres])
+axes[0].set_ylim(max(0, min(medias) - 5), 101)
+axes[0].set_ylabel("Accuracy (%)")
+axes[0].set_title("Comparación de modelos (5-fold CV)")
+axes[0].bar_label(bars, fmt="%.1f%%", padding=3, fontsize=9)
+
+clases = modelo_optimo.classes_
+cm = confusion_matrix(y_test, y_pred, labels=clases)
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=clases)
+disp.plot(ax=axes[1], colorbar=False, cmap="Blues")
+axes[1].set_title("Matriz de confusión (test)")
+axes[1].tick_params(axis="x", rotation=45)
+
+plt.tight_layout()
+ruta_grafica = os.path.join(CARPETA_MODELOS, "diagnostico_modelo.png")
+plt.savefig(ruta_grafica, dpi=120, bbox_inches="tight")
+<span class="tok-fn">print</span>(f"  ✓ Gráficas guardadas en: {ruta_grafica}")
+plt.show()</pre>
+          </div>
+        </div>
+
+        <!-- Tab 3: Reconocer -->
+        <div id="tab-reconocer" class="code-tab-content">
+          <div class="file-badge">📁 3-reconocer_gestos.py</div>
+          <div class="code-block">
+            <div class="code-head"><span>python</span>
+              <div class="dots"><span></span><span></span><span></span></div>
+            </div>
+            <pre>import cv2
+import mediapipe as mp
+import joblib
+import numpy as np
+from collections import deque, Counter
+import time
+
+<span class="tok-com"># ── Cargar modelo ─────────────────────────────────────────────────────────────</span>
+modelo = joblib.load("models/modelo_gestos.pkl")
+clases = modelo.classes_
+
+mp_hands = mp.solutions.hands
+mp_drawing = mp.solutions.drawing_utils
+
+hands = mp_hands.Hands(
+    static_image_mode=False,
+    max_num_hands=2,
+    min_detection_confidence=0.7,
+    min_tracking_confidence=0.7
+)
+
+cap = cv2.VideoCapture(0)
+
+<span class="tok-com"># ── Parámetros ────────────────────────────────────────────────────────────────</span>
+UMBRAL = 0.75           <span class="tok-com"># confianza mínima</span>
+BUFFER_SIZE = 12        <span class="tok-com"># frames para votación por mayoría (suavizado temporal)</span>
+HISTORIAL_MAX = 5       <span class="tok-com"># gestos recientes mostrados</span>
+
+buffers_prediccion = {}  <span class="tok-com"># un buffer por mano detectada</span>
+historial_gestos = deque(maxlen=HISTORIAL_MAX)
+ultimo_gesto = ""
+
+fps_contador = 0
+fps_valor = 0.0
+t_fps = time.time()
+
+
+<span class="tok-kw">def</span> <span class="tok-fn">normalizar_puntos</span>(landmarks):
+    <span class="tok-com">"""Misma normalización que en la captura."""</span>
+    puntos = np.array([[lm.x, lm.y, lm.z] <span class="tok-kw">for</span> lm <span class="tok-kw">in</span> landmarks])
+    origen = puntos[0].copy()
+    puntos -= origen
+    escala = np.max(np.linalg.norm(puntos, axis=1))
+    <span class="tok-kw">if</span> escala > 0:
+        puntos /= escala
+    <span class="tok-kw">return</span> puntos.flatten().tolist()
+
+
+<span class="tok-kw">def</span> <span class="tok-fn">dibujar_barra_confianza</span>(frame, x, y, confianza, label, color):
+    <span class="tok-com">"""Barra horizontal de confianza debajo de la etiqueta del gesto."""</span>
+    bw = 200
+    bh = 10
+    filled = int(bw * confianza)
+    cv2.rectangle(frame, (x, y), (x + bw, y + bh), (60, 60, 60), -1)
+    cv2.rectangle(frame, (x, y), (x + filled, y + bh), color, -1)
+    cv2.putText(frame, f"{confianza*100:.0f}%", (x + bw + 6, y + 9),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.42, (200, 200, 200), 1, cv2.LINE_AA)
+
+
+<span class="tok-kw">def</span> <span class="tok-fn">dibujar_panel_gesto</span>(frame, gesto, confianza, x_off=20, y_off=20):
+    <span class="tok-com">"""Caja semitransparente con nombre del gesto y barra de confianza."""</span>
+    overlay = frame.copy()
+    cv2.rectangle(overlay, (x_off, y_off), (x_off + 280, y_off + 80), (25, 25, 25), -1)
+    frame[:] = cv2.addWeighted(overlay, 0.5, frame, 0.5, 0)
+
+    <span class="tok-kw">if</span> confianza > 0.90:
+        color = (0, 255, 120)
+    <span class="tok-kw">elif</span> confianza > 0.80:
+        color = (0, 200, 255)
+    <span class="tok-kw">else</span>:
+        color = (0, 160, 255)
+
+    cv2.putText(frame, gesto, (x_off + 14, y_off + 44),
+                cv2.FONT_HERSHEY_SIMPLEX, 1.1, color, 2, cv2.LINE_AA)
+
+    dibujar_barra_confianza(frame, x_off + 14, y_off + 58, confianza, gesto, color)
+
+
+<span class="tok-kw">def</span> <span class="tok-fn">dibujar_historial</span>(frame, historial):
+    <span class="tok-com">"""Muestra los últimos gestos detectados en la esquina inferior."""</span>
+    h, w = frame.shape[:2]
+    y_base = h - 20
+    cv2.putText(frame, "Historial:", (10, y_base - len(historial) * 20 - 4),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.42, (140, 140, 140), 1, cv2.LINE_AA)
+    <span class="tok-kw">for</span> i, g <span class="tok-kw">in</span> enumerate(reversed(historial)):
+        alpha = 1.0 - (i * 0.18)
+        color = tuple(int(c * alpha) <span class="tok-kw">for</span> c <span class="tok-kw">in</span> (160, 210, 255))
+        cv2.putText(frame, g, (10, y_base - i * 20),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
+
+
+<span class="tok-com"># ── Bucle principal ───────────────────────────────────────────────────────────</span>
+<span class="tok-kw">while</span> <span class="tok-kw">True</span>:
+    ret, frame = cap.read()
+    <span class="tok-kw">if</span> <span class="tok-kw">not</span> ret:
+        <span class="tok-kw">break</span>
+
+    frame = cv2.flip(frame, 1)
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    result = hands.process(rgb)
+
+    <span class="tok-com"># FPS</span>
+    fps_contador += 1
+    <span class="tok-kw">if</span> time.time() - t_fps >= 1.0:
+        fps_valor = fps_contador / (time.time() - t_fps)
+        fps_contador = 0
+        t_fps = time.time()
+    cv2.putText(frame, f"FPS: {fps_valor:.0f}", (frame.shape[1] - 90, 28),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.55, (180, 180, 180), 1, cv2.LINE_AA)
+
+    <span class="tok-kw">if</span> result.multi_hand_landmarks:
+        <span class="tok-kw">for</span> i, hand <span class="tok-kw">in</span> enumerate(result.multi_hand_landmarks):
+            handedness = result.multi_handedness[i].classification[0].label
+            key = f"hand_{i}_{handedness}"
+
+            <span class="tok-kw">if</span> key <span class="tok-kw">not</span> <span class="tok-kw">in</span> buffers_prediccion:
+                buffers_prediccion[key] = deque(maxlen=BUFFER_SIZE)
+
+            puntos_norm = normalizar_puntos(hand.landmark)
+            lado = [1, 0] <span class="tok-kw">if</span> handedness == "Right" <span class="tok-kw">else</span> [0, 1]
+            features = puntos_norm + lado
+
+            <span class="tok-com"># Predicción frame actual</span>
+            probs = modelo.predict_proba([features])[0]
+            idx = np.argmax(probs)
+            confianza_frame = probs[idx]
+
+            <span class="tok-kw">if</span> confianza_frame > UMBRAL:
+                buffers_prediccion[key].append(clases[idx])
+
+            <span class="tok-com"># ── Votación por mayoría (suavizado temporal) ──────────────────</span>
+            <span class="tok-kw">if</span> len(buffers_prediccion[key]) >= BUFFER_SIZE // 2:
+                votos = Counter(buffers_prediccion[key])
+                gesto_final, votos_ganador = votos.most_common(1)[0]
+                confianza_suavizada = votos_ganador / len(buffers_prediccion[key])
+
+                <span class="tok-kw">if</span> confianza_suavizada >= 0.6:
+                    y_panel = 20 + i * 110
+                    dibujar_panel_gesto(frame, f"{handedness}: {gesto_final}",
+                                        confianza_suavizada, y_off=y_panel)
+
+                    <span class="tok-com"># Añadir al historial cuando cambia el gesto</span>
+                    etiqueta = f"{handedness[0]}: {gesto_final}"
+                    <span class="tok-kw">if</span> etiqueta != ultimo_gesto:
+                        historial_gestos.append(etiqueta)
+                        ultimo_gesto = etiqueta
+
+            <span class="tok-com"># Dibujar mano</span>
+            mp_drawing.draw_landmarks(
+                frame, hand, mp_hands.HAND_CONNECTIONS,
+                mp_drawing.DrawingSpec(color=(255, 255, 255), thickness=2, circle_radius=3),
+                mp_drawing.DrawingSpec(color=(100, 180, 255), thickness=2)
+            )
+
+    <span class="tok-kw">else</span>:
+        <span class="tok-com"># Sin manos → limpiar buffers</span>
+        buffers_prediccion.clear()
+
+    dibujar_historial(frame, historial_gestos)
+
+    cv2.putText(frame, "ESC para salir",
+                (frame.shape[1] - 150, frame.shape[0] - 12),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.45, (140, 140, 140), 1, cv2.LINE_AA)
+
+    cv2.imshow("Reconocimiento de gestos", frame)
+
+    <span class="tok-kw">if</span> cv2.waitKey(1) & 0xFF == 27:
+        <span class="tok-kw">break</span>
+
+cap.release()
+cv2.destroyAllWindows()</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ───────────────── 15 ESTRUCTURA ───────────────── -->
+      <section id="estructura">
+        <div class="tag">Referencia</div>
+        <h2>Estructura final del proyecto y orden de ejecución</h2>
+
+        <div class="code-block terminal">
+          <div class="code-head"><span>estructura de carpetas</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre>proyecto/
+├── venv/                          <span class="tok-com"># entorno virtual (Python 3.10)</span>
+├── dataset/
+│   └── gestos.csv                 <span class="tok-com"># coordenadas normalizadas + etiquetas</span>
+├── fotos_gestos/
+│   └── *_referencia_*.jpg         <span class="tok-com"># una foto de muestra por gesto</span>
+├── models/
+│   ├── modelo_gestos.pkl          <span class="tok-com"># pipeline entrenado (scaler + clasificador)</span>
+│   ├── scaler_gestos.pkl          <span class="tok-com"># escalador por separado</span>
+│   ├── info_modelo.txt            <span class="tok-com"># métricas y metadatos del entrenamiento</span>
+│   └── diagnostico_modelo.png     <span class="tok-com"># gráficas de comparación y matriz de confusión</span>
+├── 1-capturar_gestos.py
+├── 2-entrenar_modelo.py
+└── 3-reconocer_gestos.py</pre>
+        </div>
+
+        <h3>Orden de ejecución</h3>
+        <div class="code-block terminal">
+          <div class="code-head"><span>terminal</span>
+            <div class="dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre><span class="prompt">$</span> python 1-capturar_gestos.py     <span class="tok-com"># repetir una vez por cada gesto a enseñar</span>
+<span class="prompt">$</span> python 2-entrenar_modelo.py     <span class="tok-com"># entrena y compara los 3 algoritmos</span>
+<span class="prompt">$</span> python 3-reconocer_gestos.py    <span class="tok-com"># reconocimiento en vivo con la cámara</span></pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">📋 Checklist antes de entrenar</div>
+          <p>Captura al menos 10 muestras por gesto (idealmente 300, como recomienda el script) y repite la captura para
+            cada gesto que quieras reconocer, incluyendo ambas manos si planeas usar las dos.</p>
+        </div>
+      </section>
+
+      <footer>
+        <div class="end-mark">// fin de la guía</div>
+        <span>Guía técnica generada a partir de <code>1-capturar_gestos.py</code>, <code>2-entrenar_modelo.py</code> y
+          <code>3-reconocer_gestos.py</code>.</span>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    // Resalta el enlace activo del sidebar según la sección visible
+    const links = document.querySelectorAll('nav.sidebar a');
+    const sections = document.querySelectorAll('section, header.hero');
+
+    const map = {};
+    links.forEach(l => { map[l.getAttribute('href').slice(1)] = l; });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const id = entry.target.id;
+        if (!id || !map[id]) return;
+        if (entry.isIntersecting) {
+          links.forEach(l => l.classList.remove('active'));
+          map[id].classList.add('active');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+
+    sections.forEach(s => { if (s.id) observer.observe(s); });
+
+    // Tabs para el código completo
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.code-tab-content');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', function () {
+        const targetId = this.getAttribute('data-tab');
+
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabContents.forEach(c => c.classList.remove('active'));
+
+        this.classList.add('active');
+        document.getElementById(targetId).classList.add('active');
+      });
+    });
+  </script>
+
+</body>
+
+</html>
